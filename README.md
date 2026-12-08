@@ -20,15 +20,6 @@ Scripted high-fidelity prototype for the CW2 pictorial. No backend, no real AI: 
 6. Scan the QR code (iPhone: Camera app; Android: inside Expo Go). Phone and computer must be on the same Wi-Fi. If it will not connect, use `npx expo start --tunnel`.
    Press `w` to open it in the browser instead (handy for screen recording the video).
 
-## Demo script (about 2 minutes)
-
-1. **Home:** show the suggestions. Type "how do I say coffee with milk" and send.
-2. **Ask:** tap Listen, tap Save (Tank toast). Type "best laptop to buy" to show the soft redirect, tap "Yes, rehearse".
-3. **Session:** tap the mic (scripted reply), see the Unexpected question, use Slower / Meaning / Hint, tap the mic again, save the difficulty to the Tank.
-4. **Tank tab:** show the jar and items; open "Manage what goes in your tank".
-5. **Start weekly recap > Practise all 3:** do an exercise and watch the Tank % drop.
-6. **Phrases tab:** switch situations; tap play.
-
 ## Troubleshooting
 - Red screen about a missing module: run the `npx expo install ...` line again.
 - Font not loading: restart with `npx expo start -c`.
