@@ -33,6 +33,7 @@ export function Icon({ name, size = 24, color = colors.text, fill = 'none', stro
     case 'bolt': body = <Path d="M13 2 4 14h6l-1 8 11-12h-6l1-8z" {...p} />; break;
     case 'lock': body = (<><Rect x="5" y="11" width="14" height="10" rx="2" {...p} /><Path d="M8 11V8a4 4 0 0 1 8 0v3" {...p} /></>); break;
     case 'check': body = <Path d="M5 12l5 5 9-10" {...p} strokeWidth={2.6} />; break;
+    case 'grip': body = <Path d="M4 6h16M4 12h16M4 18h16" {...p} strokeWidth={2} />; break;
     default: body = null;
   }
   return <Svg width={size} height={size} viewBox="0 0 24 24">{body}</Svg>;
@@ -56,11 +57,11 @@ const variants = {
   ghost: { bg: colors.tint, fg: colors.primary },
   amber: { bg: colors.amber, fg: colors.amberText },
 };
-export function Btn({ label, onPress, variant = 'primary', icon, full, small, style, iconRight }) {
+export function Btn({ label, onPress, variant = 'primary', icon, full, small, style, iconRight, disabled = false }) {
   const v = variants[variant];
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [s.btn, { backgroundColor: v.bg, opacity: pressed ? 0.85 : 1, height: full ? 52 : 44, paddingHorizontal: small ? 14 : 18 }, full && { alignSelf: 'stretch' }, style]}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
+      style={({ pressed }) => [s.btn, { backgroundColor: v.bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1, height: full ? 52 : 44, paddingHorizontal: small ? 14 : 18 }, full && { alignSelf: 'stretch' }, style]}>
       {icon && !iconRight ? <Icon name={icon} size={16} color={v.fg} /> : null}
       <Text style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: v.fg }}>{label}</Text>
       {icon && iconRight ? <Icon name={icon} size={16} color={v.fg} /> : null}
@@ -120,7 +121,7 @@ export function MicButton({ onPress, size = 52, listening }) {
   );
 }
 
-export function InputBar({ onSubmit, onMic, placeholder = 'Ask anything about Spanish…', accessibilityLabel = 'Ask the coach', listening = false }) {
+export function InputBar({ onSubmit, onMic, placeholder = 'Ask anything about Spanish…', accessibilityLabel = 'Ask the coach', listening = false, showMic = true }) {
   const [text, setText] = useState('');
   const send = () => { const t = text.trim(); if (t) { setText(''); onSubmit && onSubmit(t); } };
   return (
@@ -128,7 +129,7 @@ export function InputBar({ onSubmit, onMic, placeholder = 'Ask anything about Sp
       <TextInput value={text} onChangeText={setText} placeholder={placeholder} placeholderTextColor={colors.muted}
         onSubmitEditing={send} returnKeyType="send" accessibilityLabel={accessibilityLabel}
         style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, fontFamily: fonts.medium, fontSize: 15, color: colors.text }} />
-      <MicButton onPress={onMic} listening={listening} />
+      {showMic ? <MicButton onPress={onMic} listening={listening} /> : null}
     </View>
   );
 }

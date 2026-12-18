@@ -10,7 +10,7 @@ export const initialTank = [
   { id: 7, text: 'depositar vs ingresar', source: 'bank preparation · Tue', kind: 'difficult' },
   { id: 8, text: '¿Tiene cambio?', source: 'saved from Coach · Sun', kind: 'saved' },
   { id: 9, text: 'Sin azúcar', source: 'café session · Sun', kind: 'saved' },
-];
+].map((item, index) => ({ ...item, createdAt: Date.now() - index * 12 * 60 * 60 * 1000 }));
 
 export const cafeScript = [
   { from: 'barista', es: 'Buenos días, ¿qué le pongo?', en: 'Good morning, what can I get you?', hint: 'Quisiera un café con leche, por favor.' },
@@ -183,6 +183,119 @@ export const practiceScenarios = {
     ],
   },
 };
+
+export const situationOptions = [
+  { id: 'bank', title: 'Banking', description: 'Appointments, accounts and money' },
+  { id: 'restaurants', title: 'Restaurants and cafes', description: 'Ordering, questions and paying' },
+  { id: 'university', title: 'University', description: 'Classes, lecturers and campus life' },
+  { id: 'job', title: 'Job interviews', description: 'Introducing yourself and your experience' },
+  { id: 'friends', title: 'Making friends', description: 'Starting and keeping a conversation going' },
+  { id: 'healthcare', title: 'Healthcare', description: 'Explaining how you feel and asking for help' },
+  { id: 'shopping', title: 'Shopping', description: 'Finding an item and asking about it' },
+  { id: 'transport', title: 'Public transport', description: 'Tickets, stops and directions' },
+];
+
+function contextualScenario({ title, opening, vocabulary, micReply, replies, hint }) {
+  return {
+    title,
+    opening,
+    vocabulary,
+    hint,
+    checkpoint: {
+      match: new RegExp(vocabulary.map(({ term }) => term).join('|'), 'i'),
+      good: 'You used a useful phrase and kept the conversation moving.',
+      improve: hint,
+    },
+    micReply,
+    micReplies: [micReply],
+    replies,
+  };
+}
+
+const additionalScenarios = {
+  university: contextualScenario({
+    title: 'At university',
+    opening: 'Hola. ¿Qué estudias en la universidad?',
+    vocabulary: [
+      { term: 'estudio', meaning: 'I study; use it to say what you are studying.' },
+      { term: 'asignatura', meaning: 'A subject or course.' },
+      { term: 'clase', meaning: 'A class or lesson.' },
+    ],
+    micReply: 'Estudio biología en la universidad.',
+    replies: ['¡Qué interesante! ¿Cuál es tu asignatura favorita?', '¿Tienes clase hoy? Puedes contarme un poco más.'],
+    hint: 'Start with what you study, then add a subject or class.',
+  }),
+  job: contextualScenario({
+    title: 'Job interview',
+    opening: 'Buenos días. ¿Puedes hablarme un poco de ti?',
+    vocabulary: [
+      { term: 'experiencia', meaning: 'Experience, especially work experience.' },
+      { term: 'responsable', meaning: 'Responsible or reliable.' },
+      { term: 'estudio', meaning: 'I study; useful when introducing your background.' },
+    ],
+    micReply: 'Estudio en la universidad y soy responsable.',
+    replies: ['Gracias. ¿Qué experiencia tienes?', 'Muy bien. ¿Por qué te interesa este trabajo?'],
+    hint: 'Mention your studies or one quality that would help in the role.',
+  }),
+  friends: contextualScenario({
+    title: 'Making friends',
+    opening: 'Hola, ¿eres nuevo en la universidad?',
+    vocabulary: [
+      { term: 'soy', meaning: 'I am; use it to introduce yourself.' },
+      { term: 'estudiante', meaning: 'Student.' },
+      { term: 'encanta', meaning: 'Love it; “me encanta” means “I love it.”' },
+    ],
+    micReply: 'Sí, soy estudiante internacional.',
+    replies: ['¡Qué bien! ¿De dónde eres?', '¿Qué te gusta hacer en tu tiempo libre?'],
+    hint: 'Share one small detail about yourself, then ask the other person a question.',
+  }),
+  healthcare: contextualScenario({
+    title: 'At a health centre',
+    opening: 'Buenos días. ¿Qué le pasa?',
+    vocabulary: [
+      { term: 'duele', meaning: 'It hurts; “me duele” means “it hurts me.”' },
+      { term: 'desde', meaning: 'Since or for, when describing how long.' },
+      { term: 'ayuda', meaning: 'Help.' },
+    ],
+    micReply: 'Me duele la cabeza desde ayer.',
+    replies: ['Lo siento. ¿Desde cuándo se siente así?', 'Entiendo. ¿Necesita ayuda con algo más?'],
+    hint: 'Name how you feel or where it hurts, then say when it started.',
+  }),
+  shopping: contextualScenario({
+    title: 'Shopping',
+    opening: 'Buenas tardes. ¿Puedo ayudarle?',
+    vocabulary: [
+      { term: 'busco', meaning: 'I am looking for.' },
+      { term: 'talla', meaning: 'Size, especially clothing or shoes.' },
+      { term: 'cuánto', meaning: 'How much; used to ask about a price.' },
+    ],
+    micReply: 'Busco una camisa, por favor.',
+    replies: ['Claro. ¿Qué talla necesita?', 'Aquí tiene. ¿Quiere probársela?'],
+    hint: 'Say what you are looking for, or ask about the size or price.',
+  }),
+  transport: contextualScenario({
+    title: 'Using public transport',
+    opening: 'Hola. ¿Adónde quiere ir?',
+    vocabulary: [
+      { term: 'billete', meaning: 'Ticket.' },
+      { term: 'estación', meaning: 'Station.' },
+      { term: 'sale', meaning: 'Leaves or departs.' },
+    ],
+    micReply: 'Quisiera un billete para el centro.',
+    replies: ['Muy bien. ¿Sabe a qué hora sale el próximo autobús?', 'Puede bajar en la próxima estación.'],
+    hint: 'Think of the destination or the ticket you need.',
+  }),
+};
+
+export function scenarioForSituation(id) {
+  if (id === 'bank') return practiceScenarios.bank;
+  if (id === 'restaurants') return practiceScenarios.cafe;
+  if (id === 'transport') return additionalScenarios.transport;
+  if (id === 'university' || id === 'job' || id === 'friends' || id === 'healthcare' || id === 'shopping') {
+    return additionalScenarios[id];
+  }
+  return practiceScenarios.coach;
+}
 
 export const exercises = [
   { title: 'Give your name', prompt: 'The barista asks “¿A nombre de quién?” Say your name.', hint: 'A nombre de ____', tankMatch: '¿A nombre de quién?' },

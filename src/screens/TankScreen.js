@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Modal, Switch, Alert, Pressable, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, Modal, Alert, Pressable, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors, fonts } from '../theme';
 import { Screen, Body, Row, Card, Btn, Txt, Tag, Icon, Jar } from '../components/ui';
 import { useTank } from '../store';
 
 export default function TankScreen({ navigation }) {
-  const { items, pct, photosOn, setPhotosOn, clearAll, reset, addItem } = useTank();
-  const [sheet, setSheet] = useState(false);
+  const { items, pct, contributions, addItem, removeItem } = useTank();
   const [addSheet, setAddSheet] = useState(false);
   const [writingInsight, setWritingInsight] = useState(false);
   const [insightText, setInsightText] = useState('');
@@ -83,23 +82,27 @@ export default function TankScreen({ navigation }) {
                 <View style={{ flex: 1 }}>
                   <Txt v="bodyB" style={{ fontSize: 16 }}>{it.text}</Txt>
                   <Txt v="small">{it.source}</Txt>
+                  {it.note ? <Txt v="small">Note: {it.note}</Txt> : null}
                 </View>
                 <Tag
                   amber={it.kind === 'difficult'}
                   label={it.kind === 'difficult' ? 'Difficult' : it.kind === 'photo' ? 'Photo' : it.kind === 'personal' ? 'Personal' : 'Saved'}
                 />
+                <Pressable onPress={() => removeItem(it.id)} accessibilityRole="button" accessibilityLabel={`Delete ${it.text} from your Insight Tank`} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="x" size={17} color={colors.critical} />
+                </Pressable>
               </View>
             ))}
           </Card>
         </ScrollView>
-        <Pressable onPress={() => setSheet(true)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 44 }}>
+        <Pressable onPress={() => navigation.getParent()?.navigate('Privacy')} accessibilityRole="button" accessibilityLabel="Manage privacy and saved data" style={{ flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 44 }}>
           <Icon name="lock" size={16} color={colors.primary} />
-          <Text style={{ fontFamily: fonts.bold, fontSize: 13.5, color: colors.primary }}>Manage what goes in your tank</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 13.5, color: colors.primary }}>Privacy and data controls</Text>
         </Pressable>
         <Pressable
           onPress={() => navigation.navigate('Recap')}
           accessibilityRole="button"
-          accessibilityLabel="Start weekly recap. 2 week streak."
+          accessibilityLabel="Start weekly recap"
           style={({ pressed }) => ({
             height: 52,
             flexDirection: 'row',
@@ -114,10 +117,6 @@ export default function TankScreen({ navigation }) {
           })}
         >
           <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.amberText }}>Start weekly recap</Text>
-          <View style={{ height: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 7, borderRadius: 8, backgroundColor: colors.amberTint }}>
-            <Icon name="bolt" size={12} color={colors.amberDeep} />
-            <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.amberDeep }}>2</Text>
-          </View>
         </Pressable>
       </Body>
 
@@ -207,12 +206,21 @@ export default function TankScreen({ navigation }) {
                   <Txt v="bodyB">Record an insight</Txt>
                 </Pressable>
                 <Pressable
-                  onPress={() => Alert.alert('Camera unavailable', 'Taking a picture is not enabled yet.')}
+                  onPress={() => {
+                    if (!contributions.photos) {
+                      Alert.alert('Photo saving is off', 'Turn on Photos you choose in Privacy and data before adding the simulated sample.');
+                      return;
+                    }
+                    Alert.alert('Add a sample photo?', 'This adds a clearly labelled sample menu image to demonstrate photo saving. No camera or personal photo is accessed.', [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Add sample', onPress: () => { addItem('Sample café menu photo', 'Photo you chose · now', 'photo'); setAddSheet(false); } },
+                    ]);
+                  }}
                   accessibilityRole="button"
                   style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface }}
                 >
                   <Icon name="photo" size={20} color={colors.primary} />
-                  <Txt v="bodyB">Take a picture of an insight</Txt>
+                  <Txt v="bodyB">Add a sample photo</Txt>
                 </Pressable>
               </View>
             </ScrollView>
@@ -220,25 +228,6 @@ export default function TankScreen({ navigation }) {
         </KeyboardAvoidingView>
       </Modal>
 
-      <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 14 }}>
-            <Txt v="h2">What goes in your tank</Txt>
-            <Txt v="body" style={{ color: colors.muted }}>Nothing is collected unless you switch it on. You can delete anything at any time.</Txt>
-            <Card style={{ gap: 4 }}>
-              <Row style={{ justifyContent: 'space-between', minHeight: 44 }}><View style={{ flex: 1 }}><Txt v="bodyB">Saved expressions</Txt><Txt v="small">From Coach and sessions</Txt></View><Switch value trackColor={{ true: colors.primary }} /></Row>
-              <Row style={{ justifyContent: 'space-between', minHeight: 44 }}><View style={{ flex: 1 }}><Txt v="bodyB">Photos I choose</Txt><Txt v="small">Only places where Spanish is spoken. Stays on this device.</Txt></View><Switch value={photosOn} onValueChange={setPhotosOn} trackColor={{ true: colors.primary }} /></Row>
-            </Card>
-            <Btn label="Done" full onPress={() => setSheet(false)} />
-            <Pressable onPress={() => Alert.alert('Delete everything?', 'This clears your whole tank.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { clearAll(); setSheet(false); } }])} style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.critical }}>Delete everything</Text>
-            </Pressable>
-            <Pressable onPress={() => { reset(); setSheet(false); }} style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.muted }}>Reset demo data</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
     </Screen>
   );
 }

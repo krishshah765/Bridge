@@ -1,64 +1,78 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { colors } from '../theme';
 import { Screen, Body, Row, Card, IconBtn, Txt } from '../components/ui';
-import PracticeChat from '../components/PracticeChat';
-import { practiceScenarios } from '../data';
-
-function getCoachReply(text, turn) {
-  const reply = text.toLowerCase();
-  if (turn === 0) {
-    const feedback = /deposit|ingres|dinero|cuenta/.test(reply)
-      ? '¡Muy bien! Para poner dinero en tu cuenta, también puedes decir: “Quisiera hacer un depósito.”'
-      : '¡Entiendo! En el banco puedes decir: “Quisiera hacer un depósito.”';
-    return `${feedback} ¿A nombre de quién está la cuenta?`;
-  }
-  if (turn === 1) {
-    const feedback = /me llamo|soy |nombre/.test(reply)
-      ? '¡Perfecto, te has presentado con claridad!'
-      : '¡Bien! Para dar tu nombre, puedes decir: “Me llamo…”';
-    return `${feedback} ¿Quieres depositar o retirar dinero?`;
-  }
-  if (turn === 2) {
-    const feedback = /retir|sacar/.test(reply)
-      ? '¡Muy bien! Para retirar dinero, puedes decir: “Quisiera retirar dinero.”'
-      : '¡Muy bien! “Quisiera hacer un depósito” es una forma natural de pedirlo.';
-    return `${feedback} ¿Tienes tu identificación?`;
-  }
-  if (turn === 3) {
-    return '¡Buen trabajo! Ya has practicado cómo explicar lo que necesitas, dar tu nombre y hablar de un depósito. ¿Hay algo más que necesites?';
-  }
-  return '¡Muy bien! Intenta usar una frase completa en español. ¿Qué más le dirías a la persona del banco?';
-}
+import { useTank } from '../store';
 
 export default function RecapScreen({ navigation }) {
+  const { items } = useTank();
+  const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const thisWeek = items.filter((item) => !item.createdAt || item.createdAt >= weekStart);
+  const expressions = thisWeek.filter((item) => item.kind === 'saved');
+  const difficulties = thisWeek.filter((item) => item.kind === 'difficult');
+  const difficultyGroups = difficulties.reduce((groups, item) => {
+    const key = item.text.trim().toLowerCase();
+    const group = groups.get(key) || { ...item, count: 0 };
+    group.count += 1;
+    groups.set(key, group);
+    return groups;
+  }, new Map());
+  const recurring = [...difficultyGroups.values()].sort((first, second) => second.count - first.count);
+
   return (
     <Screen edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <Body>
-          <Row style={{ gap: 10 }}>
-            <IconBtn name="back" label="Back" onPress={() => navigation.goBack()} />
-            <Txt v="h2" style={{ flex: 1 }}>Your week in Spanish</Txt>
-          </Row>
-
-          <Card style={{ gap: 10 }}>
-            <Txt v="label">Your weekly summary</Txt>
+      <Body>
+        <Row style={{ gap: 10 }}>
+          <IconBtn name="back" label="Back to Insight Tank" onPress={() => navigation.goBack()} />
+          <Txt v="h2" style={{ flex: 1 }}>Your week in Spanish</Txt>
+        </Row>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
+          <Card style={{ gap: 8 }}>
+            <Txt v="label">Weekly summary</Txt>
+            <Txt v="body">{expressions.length} expression{expressions.length === 1 ? '' : 's'} saved and {difficulties.length} difficult moment{difficulties.length === 1 ? '' : 's'} marked this week.</Txt>
             <View style={{ gap: 3 }}>
-              <Txt v="bodyB">Went well</Txt>
-              <Txt v="body">Café ordering felt smoother after three conversations.</Txt>
-            </View>
-            <View style={{ gap: 3 }}>
-              <Txt v="bodyB">Keep practising</Txt>
-              <Txt v="body">Giving your name and using “depositar” at the bank.</Txt>
+              <Txt v="bodyB">Areas to practise</Txt>
+              <Txt v="body">{recurring.length ? recurring.slice(0, 3).map((item) => item.text).join(' · ') : 'No difficulties marked yet. Save a moment during Coach practice to guide your next exercise.'}</Txt>
             </View>
           </Card>
 
-          <Txt v="label">Practice with your coach</Txt>
-          <PracticeChat
-            scenario={practiceScenarios.bank}
-            getReply={getCoachReply}
-          />
-        </Body>
-      </KeyboardAvoidingView>
+          <Txt v="label">Expressions saved this week</Txt>
+          <Card style={{ paddingVertical: 2 }}>
+            {expressions.length === 0 ? <Txt v="body" style={{ paddingVertical: 14 }}>No expressions saved this week. Save a phrase in Coach practice to review it here.</Txt> : null}
+            {expressions.map((item, index) => (
+              <View key={item.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: index === expressions.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt v="bodyB">{item.text}</Txt>
+                  {item.note ? <Txt v="small">Note: {item.note}</Txt> : <Txt v="small">{item.source}</Txt>}
+                </View>
+                <ExerciseLink onPress={() => navigation.navigate('Exercise', { itemId: item.id })} label="Practise expression" />
+              </View>
+            ))}
+          </Card>
+
+          <Txt v="label">Difficult moments</Txt>
+          <Card style={{ paddingVertical: 2 }}>
+            {recurring.length === 0 ? <Txt v="body" style={{ paddingVertical: 14 }}>Mark a Coach reply as difficult and it will appear here with a linked exercise.</Txt> : null}
+            {recurring.map((item, index) => (
+              <View key={`${item.id}-${item.text}`} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: index === recurring.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt v="bodyB">{item.text}</Txt>
+                  <Txt v="small">{item.count > 1 ? `Marked difficult ${item.count} times` : 'Marked difficult this week'}</Txt>
+                </View>
+                <ExerciseLink onPress={() => navigation.navigate('Exercise', { itemId: item.id })} label="Practise difficulty" />
+              </View>
+            ))}
+          </Card>
+        </ScrollView>
+      </Body>
     </Screen>
+  );
+}
+
+function ExerciseLink({ onPress, label }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.tint }}>
+      <Txt v="bodyB" style={{ color: colors.primary, fontSize: 13 }}>Practise</Txt>
+    </Pressable>
   );
 }

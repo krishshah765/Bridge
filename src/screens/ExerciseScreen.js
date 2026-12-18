@@ -11,16 +11,28 @@ export default function ExerciseScreen({ navigation, route }) {
   const [ok, setOk] = useState(false);
   const [hint, setHint] = useState(false);
   const [finished, setFinished] = useState(false);
-  const { pct, removeByText } = useTank();
-  const ex = exercises[i];
+  const { pct, removeByText, removeItem, items } = useTank();
+  const [selectedItem] = useState(() => items.find((item) => item.id === route.params?.itemId) || null);
+  const ex = selectedItem ? {
+    title: selectedItem.kind === 'difficult' ? 'Review a difficult moment' : 'Practise a saved expression',
+    prompt: selectedItem.kind === 'difficult' ? 'Try saying this expression again, then compare it with the saved version.' : 'Recall and say your saved expression aloud.',
+    hint: selectedItem.note || 'Take a moment to say it before revealing the example.',
+    tankMatch: selectedItem.text,
+  } : exercises[i];
+  const exerciseCount = selectedItem ? 1 : exercises.length;
 
   const onMic = () => {
     if (listening || ok) return;
     setListening(true);
-    setTimeout(() => { setListening(false); setOk(true); removeByText(ex.tankMatch); }, 1500);
+    setTimeout(() => {
+      setListening(false);
+      setOk(true);
+      if (selectedItem) removeItem(selectedItem.id);
+      else removeByText(ex.tankMatch);
+    }, 1500);
   };
   const next = () => {
-    if (i + 1 >= exercises.length) { setFinished(true); return; }
+    if (selectedItem || i + 1 >= exercises.length) { setFinished(true); return; }
     setI(i + 1); setOk(false); setHint(false);
   };
 
@@ -29,10 +41,10 @@ export default function ExerciseScreen({ navigation, route }) {
       <Body>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconBtn name="x" label="Close" onPress={() => navigation.goBack()} />
-          <Txt v="title" style={{ fontSize: 16 }}>{finished ? 'All done' : `Exercise ${i + 1} of ${exercises.length}`}</Txt>
+          <Txt v="title" style={{ fontSize: 16 }}>{finished ? 'All done' : `Exercise ${i + 1} of ${exerciseCount}`}</Txt>
           <Chip><Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.amberDeep }}>Tank {Math.round(pct * 100)}%</Text></Chip>
         </Row>
-        <ProgressBar value={finished ? 1 : (i + (ok ? 1 : 0)) / exercises.length} color={colors.primary} />
+        <ProgressBar value={finished ? 1 : (i + (ok ? 1 : 0)) / exerciseCount} color={colors.primary} />
         {finished ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
             <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
@@ -56,11 +68,19 @@ export default function ExerciseScreen({ navigation, route }) {
               </View>
             ) : null}
             <Txt v="h2" style={{ fontSize: 21, lineHeight: 26 }}>{ex.prompt}</Txt>
+            {selectedItem ? (
+              <Card style={{ gap: 4 }}>
+                <Txt v="label">From your Insight Tank</Txt>
+                <Txt v="small">{selectedItem.source}</Txt>
+              </Card>
+            ) : null}
             {hint ? <HintCard text={ex.hint} /> : <Btn label="Show hint" icon="bulb" variant="ghost" small style={{ alignSelf: 'flex-start' }} onPress={() => setHint(true)} />}
             {ok ? (
               <Card style={{ backgroundColor: colors.amberTint, borderColor: '#EBCF8F', gap: 8 }}>
-                <Txt v="bodyB">Nice. That’s one out of your tank.</Txt>
-                <Btn label={i + 1 >= exercises.length ? 'Finish' : 'Next'} small onPress={next} style={{ alignSelf: 'flex-start' }} />
+                <Txt v="bodyB">Nice. Compare your attempt with the saved version:</Txt>
+                <Txt v="phraseSm">{ex.tankMatch}</Txt>
+                <Txt v="small">Voice recognition is simulated; the spoken phrase is not recorded.</Txt>
+                <Btn label={selectedItem || i + 1 >= exercises.length ? 'Finish' : 'Next'} small onPress={next} style={{ alignSelf: 'flex-start' }} />
               </Card>
             ) : null}
             <View style={{ flex: 1 }} />

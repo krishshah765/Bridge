@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans';
 
 import { colors, fonts } from './src/theme';
-import { TankProvider } from './src/store';
+import { TankProvider, useTank } from './src/store';
 import { Icon } from './src/components/ui';
 import HomeScreen from './src/screens/HomeScreen';
 import AskScreen from './src/screens/AskScreen';
@@ -17,6 +17,8 @@ import SessionScreen from './src/screens/SessionScreen';
 import TankScreen from './src/screens/TankScreen';
 import RecapScreen from './src/screens/RecapScreen';
 import ExerciseScreen from './src/screens/ExerciseScreen';
+import OnboardingScreen from './src/screens/OnboardingScreen';
+import PrivacyScreen from './src/screens/PrivacyScreen';
 
 const Tab = createBottomTabNavigator();
 const CoachStack = createNativeStackNavigator();
@@ -53,6 +55,23 @@ function Tabs() {
 
 const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.bg } };
 
+function AppNavigation() {
+  const { onboardingComplete } = useTank();
+  return (
+    <NavigationContainer theme={navTheme}>
+      <StatusBar style="dark" />
+      <Root.Navigator initialRouteName={onboardingComplete ? 'Tabs' : 'Onboarding'} screenOptions={{ headerShown: false }}>
+        <Root.Screen name="Onboarding" component={OnboardingScreen} />
+        <Root.Screen name="Tabs" component={Tabs} />
+        <Root.Screen name="Privacy" component={PrivacyScreen} />
+        <Root.Screen name="Session" component={SessionScreen} options={{ animation: 'slide_from_bottom' }} />
+        <Root.Screen name="Recap" component={RecapScreen} />
+        <Root.Screen name="Exercise" component={ExerciseScreen} options={{ animation: 'slide_from_bottom' }} />
+      </Root.Navigator>
+    </NavigationContainer>
+  );
+}
+
 export default function App() {
   const [loaded] = useFonts({ DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSans_800ExtraBold });
   if (!loaded) {
@@ -60,17 +79,7 @@ export default function App() {
   }
   return (
     <SafeAreaProvider>
-      <TankProvider>
-        <NavigationContainer theme={navTheme}>
-          <StatusBar style="dark" />
-          <Root.Navigator screenOptions={{ headerShown: false }}>
-            <Root.Screen name="Tabs" component={Tabs} />
-            <Root.Screen name="Session" component={SessionScreen} options={{ animation: 'slide_from_bottom' }} />
-            <Root.Screen name="Recap" component={RecapScreen} />
-            <Root.Screen name="Exercise" component={ExerciseScreen} options={{ animation: 'slide_from_bottom' }} />
-          </Root.Navigator>
-        </NavigationContainer>
-      </TankProvider>
+      <TankProvider><AppNavigation /></TankProvider>
     </SafeAreaProvider>
   );
 }

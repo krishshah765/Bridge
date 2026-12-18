@@ -31,6 +31,21 @@ export default function AccountScreen({ navigation }) {
           </Row>
         </Card>
 
+        <Pressable
+          onPress={() => navigation.getParent()?.navigate('Onboarding', { edit: true })}
+          accessibilityRole="button"
+          accessibilityLabel="Edit learning priorities"
+        >
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Icon name="flag" size={22} color={colors.primary} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Txt v="bodyB">Learning priorities</Txt>
+              <Txt v="small">Edit situations that matter to you</Txt>
+            </View>
+            <Icon name="chev" size={18} color={colors.muted} />
+          </Card>
+        </Pressable>
+
         <Txt v="label">Your data</Txt>
         <Pressable
           onPress={() => navigation.navigate('Tank')}
@@ -42,6 +57,20 @@ export default function AccountScreen({ navigation }) {
             <View style={{ flex: 1, gap: 3 }}>
               <Txt v="bodyB">Insight Tank</Txt>
               <Txt v="small">Manage your saved practice insights</Txt>
+            </View>
+            <Icon name="chev" size={18} color={colors.muted} />
+          </Card>
+        </Pressable>
+        <Pressable
+          onPress={() => navigation.getParent()?.navigate('Privacy')}
+          accessibilityRole="button"
+          accessibilityLabel="Open privacy and data controls"
+        >
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Icon name="lock" size={22} color={colors.primary} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Txt v="bodyB">Privacy and data</Txt>
+              <Txt v="small">Choose what can be saved and delete items</Txt>
             </View>
             <Icon name="chev" size={18} color={colors.muted} />
           </Card>
